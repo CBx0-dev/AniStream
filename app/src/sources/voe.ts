@@ -1,54 +1,23 @@
 import * as http from "@utils/http";
+import "@utils/string";
 
 const HEADERS: [string, string][] = [];
 
-const REDIRECT_PATTERN: RegExp = /https?:\/\/[^'"<>]+/;
+const REDIRECT_PATTERN: RegExp = /['"](\s*https?:\/\/[^'"<>\s]+\/e\/[^'"<>\s]+)['"]/;
+const LOCATION_REDIRECT_PATTERN: RegExp = /(?:location\.href|window\.location(?:\.href)?)\s*=\s*['"](https?:\/\/[^'"<>\s]+)['"]/;
 const B64_PATTERN: RegExp = /var a168c='([^']+)'/;
 const HLS_PATTERN: RegExp = /'hls': '(?<hls>[^']+)'/;
-
+const VOE_SCRIPT_PATTERN: RegExp = /<script\b[^>]*\btype\s*=\s*["']application\/json["'][^>]*>(.*?)<\/script>/gis;
 const JUNK_PARTS: string[] = ["@$", "^^", "~@", "%?", "*~", "!!", "#&"];
 
-
 /**
- * Apply ROT13 cipher to alphabetic characters.
- */
-function shiftLetters(inputStr: string): string {
-    const result: string[] = [];
-    for (const c of inputStr) {
-        let code: number = c.charCodeAt(0);
-        // Uppercase: A-Z
-        if (code >= 65 && code <= 90) {
-            code = (code - 65 + 13) % 26 + 65;
-        }
-        // Lowercase a-z
-        else if (code >= 97 && code <= 122) {
-            code = (code - 97 + 13) % 26 + 97;
-        }
-        result.push(String.fromCharCode(code));
-    }
-
-    return result.join("");
-}
-
-/**
- * Replace junk patterns with underscores
+ * Replace junk patterns with underscores.
  */
 function replaceJunk(inputStr: string): string {
     for (const part of JUNK_PARTS) {
         inputStr = inputStr.split(part).join("_");
     }
-
     return inputStr;
-}
-
-/**
- * Shift characters back by n positions.
- */
-function shiftBack(s: string, n: number): string {
-    return s
-        .split('')
-        .map(c => String.fromCharCode(c.charCodeAt(0) - n))
-        .join('');
 }
 
 /**
@@ -58,10 +27,10 @@ function shiftBack(s: string, n: number): string {
  */
 function decodeVOEString(encoded: string): Record<string, any> {
     try {
-        const step1: string = shiftLetters(encoded);
+        const step1: string = encoded.rot13();
         const step2: string = replaceJunk(step1).replace(/_/g, "");
         const step3: string = atob(step2);
-        const step4: string = shiftBack(step3, 3);
+        const step4: string = step3.shift(-3);
         const step5: string = atob(step4.reverse());
         return JSON.parse(step5);
     } catch (e) {
@@ -70,24 +39,52 @@ function decodeVOEString(encoded: string): Record<string, any> {
 }
 
 /**
- * Extract VOE source from script tag in HTML.
- * @return Video source URL or None if not found
+ * Extract VOE source from HTML - tries all known encoding variants.
  */
-function extractVOEFromScript(html: string): string | null {
-    try {
-        const parser: DOMParser = new DOMParser();
-        const document: Document = parser.parseFromString(html, "text/html");
-        const script: Element | null = document.querySelector("script[type='application/json']");
-
-        if (script && script.textContent) {
-            const decoded = decodeVOEString(script.textContent.slice(2, -2));
-            return decoded["source"];
+function extractVOESourceFromHtml(html: string): string | null {
+    // Variant 1: JSON script tags
+    const scriptMatches: RegExpStringIterator<RegExpExecArray> = html.matchAll(VOE_SCRIPT_PATTERN);
+    for (const match of scriptMatches) {
+        try {
+            const rawContent: string = match[1].trim();
+            const payload: any = JSON.parse(rawContent);
+            const encodedStrings: any[] = Array.isArray(payload) ? payload : [payload];
+            for (const encoded of encodedStrings) {
+                if (typeof encoded != "string") continue;
+                try {
+                    const decoded: Record<string, any> = decodeVOEString(encoded);
+                    if (decoded && typeof decoded.source == "string" && decoded.source) {
+                        return decoded.source;
+                    }
+                } catch {
+                }
+            }
+        } catch {
         }
-
-        return null;
-    } catch {
-        return null;
     }
+
+    // Variant 2: var a168c='<encoded>' pattern
+    try {
+        const m: RegExpMatchArray | null = html.match(B64_PATTERN);
+        if (m) {
+            const decoded: Record<string, any> = decodeVOEString(m[1]);
+            if (decoded && typeof decoded.source === "string" && decoded.source) {
+                return decoded.source;
+            }
+        }
+    } catch {
+    }
+
+    // Variant 3: plain 'hls': '<url>' in page JS
+    try {
+        const m: RegExpMatchArray | null = html.match(HLS_PATTERN);
+        if (m?.groups?.hls) {
+            return m.groups.hls;
+        }
+    } catch {
+    }
+
+    return null;
 }
 
 /**
@@ -97,58 +94,41 @@ function extractVOEFromScript(html: string): string | null {
  * @throws Error: If the request fails
  */
 export async function getStream(embeddedVOELink: string): Promise<string> {
+    if (!embeddedVOELink || !embeddedVOELink.trim()) {
+        throw "VOE URL cannot be empty";
+    }
+
     try {
-        // Initial request to get redirect URL
-        const response: string = await http.get(embeddedVOELink).text();
+        const html: string = await http.get(embeddedVOELink, getHeaders()).text();
 
-        // Find redirect URL using compiled regex
-        const redirectMatch: RegExpMatchArray | null = response.match(REDIRECT_PATTERN);
-        if (!redirectMatch) {
-            throw "No redirect URL found in VOE response.";
+        // 1. Try extracting directly from embed page
+        let source: string | null = extractVOESourceFromHtml(html);
+        if (source) {
+            return source;
         }
 
-        const redirectURL: string = redirectMatch[0];
-
-        // Update provider headers with referer
-        const parts: string[] = redirectURL.trim().split("/");
-        if (parts.length >= 3) {
-            HEADERS.push(["Referer", `${parts[0]}//${parts[2]}/`]);
-        }
-
-        let html: string;
-
-        // Follow redirect and get final HTML
-        try {
-            html = await http.get(redirectURL).text();
-        } catch (e) {
-            throw `Failed to follow redirect: ${e}`;
-        }
-
-        // Try multiple extractions methods
-        // Method 1: Extract from script tag
-        const extracted: string | null = extractVOEFromScript(html);
-        if (extracted) {
-            return extracted;
-        }
-
-        // Method 2: Extract from base64 encoded variable
-        const b64Match: RegExpMatchArray | null = html.match(B64_PATTERN);
-        if (b64Match) {
+        // 2. Follow redirect embedded in page
+        const redirectMatch: RegExpMatchArray | null = html.match(REDIRECT_PATTERN) || html.match(LOCATION_REDIRECT_PATTERN);
+        if (redirectMatch) {
+            const redirectUrl: string = redirectMatch[1].trim();
             try {
-                const decoded: string = atob(b64Match[1]).reverse();
-                const source: string = JSON.parse(decoded)["source"];
+                const html2: string = await http.get(redirectUrl, getHeaders()).text();
+                source = extractVOESourceFromHtml(html2);
                 if (source) {
                     return source;
                 }
-            } catch {}
+                const m3u8Match2: RegExpMatchArray | null = html2.match(/https?:\/\/[^\s'\"<>]+?\.m3u8[^\s'\"<>]*/);
+                if (m3u8Match2) {
+                    return m3u8Match2[0];
+                }
+            } catch {
+            }
         }
 
-        // Method 3: Extract HLS source
-        const hlsMatch: RegExpMatchArray | null = html.match(HLS_PATTERN);
-        if (hlsMatch) {
-            try {
-                return atob(hlsMatch.groups!.hls);
-            } catch {}
+        // 3. Fallback: bare m3u8 in initial page
+        const m3u8Match: RegExpMatchArray | null = html.match(/https?:\/\/[^\s'\"<>]+?\.m3u8[^\s'\"<>]*/);
+        if (m3u8Match) {
+            return m3u8Match[0];
         }
 
         throw "No video source found using any extraction methods.";
@@ -156,7 +136,7 @@ export async function getStream(embeddedVOELink: string): Promise<string> {
         throw `Unable to process this VOE link: ${e}
         
         Try Using a different provider for now.
-        If this issue persists and hasn't been reported yet, please consider creating a new issue.`
+        If this issue persists and hasn't been reported yet, please consider creating a new issue.`;
     }
 }
 
@@ -168,29 +148,23 @@ export async function getStream(embeddedVOELink: string): Promise<string> {
  */
 export async function getPreviewImage(embeddedVOELink: string): Promise<string> {
     try {
-        // Initial request to get redirect URL
-        const response: string = await http.get(embeddedVOELink).text();
-
-        // Find redirect URL using compiled regex
-        const redirectMatch: RegExpMatchArray | null = response.match(REDIRECT_PATTERN);
-        if (!redirectMatch) {
-            throw "No redirect URL found in VOE response.";
+        let redirectURL: string = embeddedVOELink;
+        if (!embeddedVOELink.includes("/e/")) {
+            const html: string = await http.get(embeddedVOELink, getHeaders()).text();
+            const redirectMatch = html.match(REDIRECT_PATTERN) || html.match(LOCATION_REDIRECT_PATTERN);
+            if (!redirectMatch) {
+                throw "No redirect URL found in VOE response.";
+            }
+            redirectURL = redirectMatch[1].trim();
         }
 
-        const redirectURL: string = redirectMatch[0];
-        const imageURL: string = `${redirectURL.replace("/e/", "/cache/")}_storyboard_L2.jpg"`;
-
-        try {
-            await http.get(imageURL);
-            return imageURL;
-        } catch (e) {
-            throw "Preview image not available or invalid: " + e;
-        }
+        const imageURL: string = `${redirectURL.replace("/e/", "/cache/")}_storyboard_L2.jpg`;
+        return imageURL;
     } catch (e) {
         throw `Unable to process this VOE link: ${e}
         
         Try Using a different provider for now.
-        If this issue persists and hasn't been reported yet, please consider creating a new issue.`
+        If this issue persists and hasn't been reported yet, please consider creating a new issue.`;
     }
 }
 

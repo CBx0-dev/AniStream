@@ -81,11 +81,7 @@ export abstract class TestBase {
     }
 
     private static get applicationTarget() {
-        if (!process.env.APPLICATION_TARGET) {
-            throw "APPLICATION_TARGET is not defined";
-        }
-
-        return process.env.APPLICATION_TARGET;
+        return process.env.APPLICATION_TARGET || "standalone";
     }
 }
 
