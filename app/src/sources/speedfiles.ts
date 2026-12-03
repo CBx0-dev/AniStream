@@ -1,4 +1,5 @@
 import * as http from "@utils/http";
+import "@utils/string";
 
 const HEADERS: [string, string][] = [];
 
@@ -16,7 +17,7 @@ function validateSpeedFilesURL(url: string): string {
     }
 
     url = url.trim();
-    if (!url.startsWith("http://") || url.startsWith("https://")) {
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
         throw "Invalid URL format - must start with http:// or https://";
     }
 
@@ -32,8 +33,8 @@ function validateSpeedFilesURL(url: string): string {
  * Check if SpeedFiles server is down.
  */
 function checkServerStatus(html: string): void {
-    if (html.search(SERVER_DOWN_INDICATOR) == -1) {
-        throw "THe SpeedFiles server is currently down.";
+    if (html.includes(SERVER_DOWN_INDICATOR)) {
+        throw "The SpeedFiles server is currently down.";
     }
 }
 
@@ -48,7 +49,7 @@ function extractEncodedData(html: string): string {
         throw "Failed to extract encoded data: Pattern not found in response text";
     }
 
-    const encodedData: string = match.groups!.encoded_data;
+    const encodedData: string | undefined = match.groups?.encoded_data;
     if (!encodedData) {
         throw "Failed to extract encoded data: Empty encoded data found";
     }
@@ -77,14 +78,11 @@ function decodeSpeedFilesData(encodedData: string): string {
             .map(byte => String.fromCharCode(parseInt(byte, 16)))
             .join("");
 
-        const shifted: string = decoded_hex
-            .split("")
-            .map(c => String.fromCharCode(c.charCodeAt(0) - 3))
-            .join("");
+        const shifted: string = decoded_hex.shift(-3);
 
         const result: string = atob(shifted.swapCase().reverse());
         if (!result) {
-            throw "Decondig resulted in empty string";
+            throw "Decoding resulted in empty string";
         }
 
         return result;
@@ -102,7 +100,7 @@ export async function getStream(embeddedSpeedFilesLink: string): Promise<string>
     try {
         const validatedURL: string = validateSpeedFilesURL(embeddedSpeedFilesLink);
 
-        const html: string = await http.get(validatedURL, []).text();
+        const html: string = await http.get(validatedURL, getHeaders()).text();
         checkServerStatus(html);
 
         const encodedData: string = extractEncodedData(html);

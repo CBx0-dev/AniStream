@@ -31,14 +31,14 @@ function validateLoadXURL(url: string): string {
  * @throws Error: If URL structure is invalid
  */
 function extractIdHashFromURL(url: string): [idHash: string, host: string] {
-    const paresdURL: URL = new URL(url);
-    const pathParts: string[] = paresdURL.pathname.split("/");
+    const parsedURL: URL = new URL(url);
+    const pathParts: string[] = parsedURL.pathname.split("/");
     if (pathParts.length < 3) {
         throw "Invalid LoadX URL structure - insufficient path components";
     }
 
     const idHash: string = pathParts[2];
-    const host = paresdURL.hostname;
+    const host = parsedURL.hostname;
 
     if (!idHash) {
         throw "Invalid LoadX URL - missing id hash";
@@ -69,7 +69,7 @@ function parseVideoResponse(response: string): string {
     }
 
     if (typeof videoURL != "string" || !videoURL.trim()) {
-        throw "Invalid video URL format;"
+        throw "Invalid video URL format";
     }
 
     return videoURL.trim();

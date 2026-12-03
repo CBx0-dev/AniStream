@@ -6,7 +6,7 @@ const HEADERS: [string, string][] = [["User-Agent", LULUVDO_USER_AGENT]];
 
 
 /**
- * Valdiate and clean the LuluVDO URL.
+ * Validate and clean the LuluVDO URL.
  *
  * @throws Error: If URL is invalid
  */
@@ -91,22 +91,22 @@ function buildHeaders(args: any = null): [string, string][] {
 export function extractVideoURL(html: string): string {
     try {
         if (!html) {
-            throw "Empy HTML recieved";
+            throw "Empty HTML received";
         }
 
-        const matches: RegExpExecArray[] = Array.from(html.matchAll(/file:\s*"([^"]+)"/));
+        const matches: RegExpExecArray[] = Array.from(html.matchAll(/file:\s*"([^"]+)"/g));
         if (matches.length == 0) {
             throw "No video URL found in html";
         }
 
-        const vidoeURL: string = matches[0][1].trim();
-        if (!vidoeURL) {
+        const videoURL: string = matches[0][1].trim();
+        if (!videoURL) {
             throw "Empty video URL";
         }
 
-        return vidoeURL;
+        return videoURL;
     } catch (error) {
-        throw "Failed to extract vidoe URL: " + error;
+        throw "Failed to extract video URL: " + error;
     }
 }
 
