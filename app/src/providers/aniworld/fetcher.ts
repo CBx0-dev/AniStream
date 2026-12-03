@@ -22,21 +22,23 @@ export class AniWorldFetcher implements IInformationFetcher {
     public async getCatalog(): Promise<string[]> {
         const html: string = await http.get(this.provider.catalogURL).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
-        const seriesList: HTMLUListElement | null = document.querySelector("#seriesContainer ul");
-        if (!seriesList) {
+        const seriesLists: NodeListOf<HTMLUListElement> = document.querySelectorAll("ul.series-list");
+        if (seriesLists.length == 0) {
             throw "Failed to parse meta information: Failed to find series list";
         }
 
         const guids: string[] = [];
 
-        for (const series of seriesList.children) {
-            if (series.children.length != 1 || series.children[0].tagName != "A") {
-                continue;
+        for (const list of seriesLists.values()) {
+            for (const item of list.children) {
+                if (item.children.length != 1 || item.children[0].tagName != "A") {
+                    continue;
+                }
+                const seriesLink: HTMLAnchorElement = item.children[0] as HTMLAnchorElement;
+                const linkParts: string[] = seriesLink.href.split("/");
+                guids.push(linkParts[linkParts.length - 1]);
             }
 
-            const seriesLink: HTMLAnchorElement = series.children[0] as HTMLAnchorElement;
-            const linkParts: string[] = seriesLink.href.split("/");
-            guids.push(linkParts[linkParts.length - 1]);
         }
 
         return guids;
@@ -46,50 +48,44 @@ export class AniWorldFetcher implements IInformationFetcher {
         const html: string = await http.get(this.provider.streamURL(guid)).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
 
-        const informationPanel: HTMLElement | null = document.querySelector("#series");
-        if (!informationPanel) {
-            throw "Failed to extract meta information: Failed to find series panel";
+        const titleElement: HTMLElement | null = document.querySelector("div.show-header-wrapper > div.container-fluid.px-2.px-md-3.px-lg-3.px-xl-4.position-relative > div.row.g-4.mb-2 > div.col-12.col-md-9.col-lg-10.text-light > h1")
+        if (!titleElement) {
+            throw "Cannot find title element";
         }
+        const title: string = titleElement.textContent!.trim();
 
-        const titleElement: HTMLElement | null = informationPanel.querySelector(".series-title h1");
-        const title: string = titleElement ? titleElement.textContent ?? "N/A" : "N/A";
-
-        const descriptionElement: HTMLElement | null = informationPanel.querySelector(".seri_des");
-        const description: string = descriptionElement && descriptionElement.hasAttribute("data-full-description")
-            ? descriptionElement.getAttribute("data-full-description")!
-            : "N/A";
-
-        const previewImageElement: HTMLImageElement | null = informationPanel.querySelector(".seriesCoverBox img");
+        const descriptionElement: HTMLElement | null = document.querySelector("span.description-text");
+        const description: string = descriptionElement?.innerText.trim() ?? "N/A";
+        const previewImageElement: HTMLImageElement | null = document.querySelector("body > div.show-header-wrapper > div.container-fluid.px-2.px-md-3.px-lg-3.px-xl-4.position-relative > div.row.g-4.mb-2 > div.col-3.col-md-3.col-lg-2.d-none.d-md-block > picture > img")
 
         let previewImageHash: string | null = null;
         let previewImage: Uint8Array | null = null;
         if (previewImageElement && previewImageElement.hasAttribute("data-src")) {
-            const url: string = previewImageElement.getAttribute("data-src")!.substring(1);
-            previewImage = await http.get(`${this.provider.baseURL}/${url}`).uint8Array();
+            let url: string = previewImageElement.getAttribute("data-src")!;
+            if (!url.startsWith("http")) {
+                if (!url.startsWith("/")) {
+                    url = "/" + url;
+                }
+                url = `${this.provider.baseURL}${url}`;
+            }
+            previewImage = await http.get(url).uint8Array();
             previewImageHash = hash.fnv1a(guid);
         }
 
         const genres: GenreFetchModel[] = [];
-        let genreList: HTMLUListElement | null = document.querySelector(".genres ul");
+        let genreList: NodeListOf<HTMLAnchorElement> = document.querySelectorAll("body > div.show-header-wrapper > div.container-fluid.px-2.px-md-3.px-lg-3.px-xl-4.position-relative > div.row.g-4.mb-2 > div.col-12.col-md-9.col-lg-10.text-light > ul > li:nth-child(5) a");
         if (!genreList) {
             throw "Failed to extract genre list";
         }
-
-        let mainGenreKey: string = genreList.getAttribute("data-main-genre") ?? "";
         const seenGenres: Set<string> = new Set<string>();
-        for (let i: number = 0; i < genreList.children.length; i++) {
-            const liElement: HTMLLIElement = genreList.children[i] as HTMLLIElement;
-            const anchor: HTMLAnchorElement | null = liElement.children.item(0) as HTMLAnchorElement | null;
-            if (!anchor || anchor.tagName != "A") {
-                continue;
-            }
-
-            const genre: string = anchor.href.split("/").at(-1);
+        for (let anchorElement of genreList.values()) {
+            const genre: string = anchorElement.href.split("/").at(-1);
             if (seenGenres.has(genre)) {
                 continue;
             }
             seenGenres.add(genre);
-            genres.push({key: genre, main: genre == mainGenreKey});
+
+            genres.push({key: genre, main: false});
         }
 
         const model: SeriesModel = SeriesModel(guid, title, description, previewImageHash);
@@ -99,28 +95,19 @@ export class AniWorldFetcher implements IInformationFetcher {
     public async getSeasons(series: SeriesModel): Promise<SeasonFetchModel[]> {
         const html: string = await http.get(this.provider.streamURL(series.guid)).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
-        const streamPanel: HTMLElement | null = document.querySelector("#stream");
-        if (!streamPanel) {
-            throw "Failed to extract meta information: Failed to find stream panel";
-        }
 
-        const lists: HTMLUListElement[] = Array.from(streamPanel.querySelectorAll("ul"));
-        if (lists.length != 2) {
-            throw "Failed to parse meta information: Failed to find list items";
+        const seasonElements: NodeListOf<HTMLAnchorElement> = document.querySelectorAll("#season-nav > ul a")
+        if (seasonElements.length == 0) {
+            throw "Failed to fetch season information";
         }
 
         const seasons: SeasonFetchModel[] = [];
 
-        for (let i: number = 1; i < lists[0].children.length; i++) {
-            const li: HTMLLIElement = lists[0].children[i] as HTMLLIElement;
-            if (li.children.length != 1 || li.children[0].tagName != "A") {
+        for (let seasonElement of seasonElements.values()) {
+            if (!seasonElement.hasAttribute("data-season-pill")) {
                 continue;
             }
-
-            const a: HTMLAnchorElement = li.children[0] as HTMLAnchorElement;
-            const seasonNumber: number = a.innerText == "Filme"
-                ? 0
-                : parseInt(a.innerText);
+            let seasonNumber: number = parseInt(seasonElement.getAttribute("data-season-pill")!);
 
             seasons.push({
                 series_id: series.series_id,
@@ -134,25 +121,33 @@ export class AniWorldFetcher implements IInformationFetcher {
     public async getEpisodes(guid: string, seasonNumber: number): Promise<EpisodeFetchModel[]> {
         const html: string = await http.get(this.provider.seasonURL(guid, seasonNumber)).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
-        const tableBody: HTMLTableSectionElement | null = document.querySelector(`#season${seasonNumber}`);
-
-        if (!tableBody) {
+        const table: HTMLTableElement | null = document.querySelector(`table.episode-table`);
+        if (!table) {
             throw "Failed to extract meta information: Failed to find episode table";
+        }
+
+        const tableBody: HTMLTableSectionElement | null = table.querySelector("tbody");
+        if (!tableBody) {
+            throw "Failed to extract meta information: Failed to find episode table body";
         }
 
         const episodes: EpisodeFetchModel[] = [];
         for (const row of tableBody.children) {
-            if (!row.hasAttribute("data-episode-season-id")) {
+            if (!row.classList.contains("episode-row")) {
                 continue;
             }
 
-            const episodeNumber: number = parseInt(row.getAttribute("data-episode-season-id")!);
+            if (row.children.length < 2) {
+                continue;
+            }
 
-            const germanTitleElement: HTMLElement | null = row.querySelector(".seasonEpisodeTitle > a > strong");
-            const germanTitle: string = germanTitleElement ? germanTitleElement.textContent ?? "N/A" : "N/A";
+            const episodeNumber: number = parseInt((row.children.item(0)! as HTMLElement).innerText);
 
-            const englishTitleElement: HTMLElement | null = row.querySelector(".seasonEpisodeTitle > a > span");
-            const englishTitle: string = englishTitleElement ? englishTitleElement.textContent ?? "N/A" : "N/A";
+            const germanTitleElement: HTMLElement | null = row.children.item(1)!.querySelector("strong");
+            const germanTitle: string = germanTitleElement ? germanTitleElement.title ?? "N/A" : "N/A";
+
+            const englishTitleElement: HTMLElement | null = row.querySelector("span");
+            const englishTitle: string = englishTitleElement ? englishTitleElement.title ?? "N/A" : "N/A";
 
             const description: string = await this.fetchDescription(guid, seasonNumber, episodeNumber);
 
@@ -170,43 +165,37 @@ export class AniWorldFetcher implements IInformationFetcher {
     private async fetchDescription(guid: string, seasonNumber: number, episodeNumber: number): Promise<string> {
         const html: string = await http.get(this.provider.episodeURL(guid, seasonNumber, episodeNumber)).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
-        const descriptionPanel: HTMLElement | null = document.querySelector("#wrapper div.hosterSiteTitle p.descriptionSpoiler");
+        const descriptionPanel: HTMLElement | null = document.querySelector("[id^='desc-'] > div");
         if (!descriptionPanel) {
             return "";
         }
 
-        return descriptionPanel.textContent ?? "";
+        return descriptionPanel.textContent?.trim() ?? "";
     }
 
     public async fetchProviders(guid: string, seasonNumber: number, episodeNumber: number): Promise<Provider[]> {
         const html: string = await http.get(this.provider.episodeURL(guid, seasonNumber, episodeNumber)).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
 
-        const row: HTMLUListElement | null = document.querySelector(".hosterSiteVideo ul.row");
-        if (!row) {
-            throw "Failed to extract meta information: Failed to find provider row";
-        }
+        const providerElements: NodeListOf<HTMLButtonElement> = document.querySelectorAll("#episode-links button");
 
         const providers: Provider[] = [];
-        for (const child of row.children) {
-            if (!child.hasAttribute("data-link-target") || !child.hasAttribute("data-lang-key")) {
+        for (const providerElement of providerElements.values()) {
+            if (!providerElement.hasAttribute("data-play-url") ||
+                !providerElement.hasAttribute("data-language-id") ||
+                !providerElement.hasAttribute("data-provider-name")) {
                 continue;
             }
 
-            const languageId: number = parseInt(child.getAttribute("data-lang-key")!);
+            const languageId: number = parseInt(providerElement.getAttribute("data-language-id")!);
             const language: EpisodeLanguage = this.provider.encodeLanguageNumber(languageId);
             if (language == EpisodeLanguage.UNKNOWN) {
                 continue;
             }
-            const embeddedPath: string = child.getAttribute("data-link-target")!;
-            const embeddedURL: string = this.provider.baseURL + "/" + embeddedPath.substring(1);
+            const embeddedPath: string = providerElement.getAttribute("data-play-url")!;
+            const embeddedURL: string = this.provider.baseURL + embeddedPath;
 
-            const providerNameElement: HTMLHeadingElement | null = child.querySelector("h4");
-            if (providerNameElement == null) {
-                continue;
-            }
-
-            const name: string = providerNameElement.textContent!;
+            const name: string = providerElement.getAttribute("data-provider-name")!;
 
             providers.push({
                 name,
