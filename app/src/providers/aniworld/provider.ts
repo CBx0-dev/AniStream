@@ -49,7 +49,7 @@ export class AniWorldProvider extends DefaultProvider {
 
     public async getStorageLocation(): Promise<string> {
         const appDir: string = await path.appDataDir()
-        const dataDir: string = path.join(appDir, "aniworld");
+        const dataDir: string = path.join(appDir, this.uniqueKey);
 
         if (!AppEnv.isTesting) {
             if (!await fs.exists(dataDir)) {

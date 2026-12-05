@@ -1,6 +1,7 @@
 import {Provider} from "@contracts/fetch.contract";
 
-import {DefaultProvider, EpisodeLanguage, IInformationFetcher} from "@providers/default";
+import type {StoProvider} from "@providers/sto/provider";
+import {EpisodeLanguage, IInformationFetcher} from "@providers/default";
 
 import {SeriesFetchModel, SeriesModel} from "@models/series.model";
 import {GenreFetchModel} from "@models/genre.model";
@@ -11,10 +12,10 @@ import * as http from "@utils/http";
 import * as hash from "@utils/hash";
 
 export class StoFetcher implements IInformationFetcher {
-    private readonly provider: DefaultProvider;
+    private readonly provider: StoProvider;
     private readonly parser: DOMParser;
 
-    public constructor(provider: DefaultProvider) {
+    public constructor(provider: StoProvider) {
         this.provider = provider;
         this.parser = new DOMParser();
     }
@@ -125,12 +126,12 @@ export class StoFetcher implements IInformationFetcher {
         if (!table) {
             throw "Failed to extract meta information: Failed to find episode table";
         }
-        
+
         const tableBody: HTMLTableSectionElement | null = table.querySelector("tbody");
         if (!tableBody) {
             throw "Failed to extract meta information: Failed to find episode table body";
         }
-        
+
         const episodes: EpisodeFetchModel[] = [];
         for (const row of tableBody.children) {
             if (!row.classList.contains("episode-row")) {
