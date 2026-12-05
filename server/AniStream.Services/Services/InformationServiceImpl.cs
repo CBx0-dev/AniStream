@@ -63,7 +63,7 @@ public sealed class InformationServiceImpl : IInformationService
                 return info;
             }
 
-            info.LatestVersion = ExtractSemver(latestRelease.TagName!, "-sever");
+            info.LatestVersion = ExtractSemver(latestRelease.TagName!, "-server");
             info.ReleaseNotesUrl = latestRelease.HtmlUrl;
             _cache.Set(BackendCacheKey, info, TimeSpan.FromMinutes(10));
             return info;
@@ -123,7 +123,7 @@ public sealed class InformationServiceImpl : IInformationService
         }
     }
 
-    private static string ExtractSemver(string tag, string suffix) => tag[1..suffix.Length];
+    private static string ExtractSemver(string tag, string suffix) => tag[..^suffix.Length];
 
     private static string GetCurrentVersion()
     {
