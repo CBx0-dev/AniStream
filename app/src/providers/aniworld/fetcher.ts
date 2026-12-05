@@ -48,13 +48,13 @@ export class AniWorldFetcher implements IInformationFetcher {
         const html: string = await http.get(this.provider.streamURL(guid)).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
 
-        const titleElement: HTMLElement | null = document.querySelector("div.show-header-wrapper > div.container-fluid.px-2.px-md-3.px-lg-3.px-xl-4.position-relative > div.row.g-4.mb-2 > div.col-12.col-md-9.col-lg-10.text-light > h1")
+        const titleElement: HTMLElement | null = document.querySelector("div.series-hero h1.series-hero__title");
         if (!titleElement) {
             throw "Cannot find title element";
         }
         const title: string = titleElement.textContent!.trim();
 
-        const descriptionElement: HTMLElement | null = document.querySelector("span.description-text");
+        const descriptionElement: HTMLElement | null = document.querySelector("p.series-desc > span");
         const description: string = descriptionElement?.innerText.trim() ?? "N/A";
         const previewImageElement: HTMLImageElement | null = document.querySelector("body > div.show-header-wrapper > div.container-fluid.px-2.px-md-3.px-lg-3.px-xl-4.position-relative > div.row.g-4.mb-2 > div.col-3.col-md-3.col-lg-2.d-none.d-md-block > picture > img")
 
@@ -73,7 +73,7 @@ export class AniWorldFetcher implements IInformationFetcher {
         }
 
         const genres: GenreFetchModel[] = [];
-        let genreList: NodeListOf<HTMLAnchorElement> = document.querySelectorAll("body > div.show-header-wrapper > div.container-fluid.px-2.px-md-3.px-lg-3.px-xl-4.position-relative > div.row.g-4.mb-2 > div.col-12.col-md-9.col-lg-10.text-light > ul > li:nth-child(5) a");
+        let genreList: NodeListOf<HTMLAnchorElement> = document.querySelectorAll(".series-hero__meta-genres a");
         if (!genreList) {
             throw "Failed to extract genre list";
         }
