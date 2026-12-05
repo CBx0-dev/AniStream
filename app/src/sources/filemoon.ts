@@ -1,31 +1,14 @@
 import * as http from "@utils/http";
+import {base64UrlDecode, unpackJS} from "@utils/string";
 
-const FILE_CODE_PATTERN = /\/[de]\/(?<code>[a-zA-Z0-9]+)/;
-const PACKED_JS_PATTERN =
-    /eval\(function\(p,a,c,k,e,d\)\{.*?\}\('(?<p>[^']+)',\s*(?<a>\d+),\s*(?<c>\d+),\s*'(?<k>[^']+)'\.split\('\|'\)/s;
-const SOURCE_PATTERN =
-    /sources\s*:\s*\[\s*\{[^}]*file:\s*['"](?<url>[^'"]+)['"]/s;
-const HLS_PATTERN = /['"](?<url>https?:\/\/[^'"]+\.m3u8[^'"]*)['"]/;
-const FILE_URL_PATTERN =
-    /file\s*:\s*['"](?<url>https?:\/\/[^'"]+)['"]/;
-
-function base64UrlDecode(input: string): Uint8Array {
-    let s: string = input.replace(/-/g, "+").replace(/_/g, "/");
-    const pad: number = s.length % 4;
-    if (pad) {
-        s += "=".repeat(4 - pad);
-    }
-
-    const binary: string = atob(s);
-    const bytes: Uint8Array = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
-}
+const FILE_CODE_PATTERN: RegExp = /\/[de]\/(?<code>[a-zA-Z0-9]+)/;
+const PACKED_JS_PATTERN: RegExp = /eval\(function\(p,a,c,k,e,d\)\{.*?\}\('(?<p>[^']+)',\s*(?<a>\d+),\s*(?<c>\d+),\s*'(?<k>[^']+)'\.split\('\|'\)/s;
+const SOURCE_PATTERN: RegExp = /sources\s*:\s*\[\s*\{[^}]*file:\s*['"](?<url>[^'"]+)['"]/s;
+const HLS_PATTERN: RegExp = /['"](?<url>https?:\/\/[^'"]+\.m3u8[^'"]*)['"]/;
+const FILE_URL_PATTERN: RegExp = /file\s*:\s*['"](?<url>https?:\/\/[^'"]+)['"]/;
 
 function extractFileCode(url: string): string | null {
-    const match = FILE_CODE_PATTERN.exec(url);
+    const match: RegExpExecArray | null = FILE_CODE_PATTERN.exec(url);
     return match?.groups?.code ?? null;
 }
 
@@ -50,15 +33,15 @@ async function decryptPayload(
     }
 
     try {
-        const cryptoKey = await crypto.subtle.importKey(
+        const cryptoKey: CryptoKey = await crypto.subtle.importKey(
             "raw",
             keyBytes as BufferSource,
-            { name: "AES-GCM" },
+            {name: "AES-GCM"},
             false,
             ["decrypt"]
         );
 
-        const decrypted = await crypto.subtle.decrypt(
+        const decrypted: ArrayBuffer = await crypto.subtle.decrypt(
             {
                 name: "AES-GCM",
                 iv: iv as BufferSource,
@@ -67,7 +50,7 @@ async function decryptPayload(
             ciphertext as BufferSource
         );
 
-        const text = new TextDecoder().decode(decrypted);
+        const text: string = new TextDecoder().decode(decrypted);
         return JSON.parse(text);
     } catch {
         return null;
@@ -75,22 +58,30 @@ async function decryptPayload(
 }
 
 async function decryptPlaybackData(playback: any): Promise<any | null> {
-    const keyParts = playback?.key_parts;
+    const keyParts: any = playback?.key_parts;
     if (!Array.isArray(keyParts)) return null;
 
-    let keyBytes = new Uint8Array();
+    let keyBytes: Uint8Array = new Uint8Array();
 
     for (const part of keyParts) {
-        if (!part) return null;
-        const decoded = base64UrlDecode(part);
-        const merged = new Uint8Array(keyBytes.length + decoded.length);
-        merged.set(keyBytes);
-        merged.set(decoded, keyBytes.length);
-        keyBytes = merged;
+        if (!part) continue;
+        const decoded: Uint8Array = base64UrlDecode(part);
+        if (decoded.length == 16) {
+            const merged = new Uint8Array(keyBytes.length + decoded.length);
+            merged.set(keyBytes);
+            merged.set(decoded, keyBytes.length);
+            keyBytes = merged;
+        }
     }
 
-    let result = await decryptPayload(playback, keyBytes, "iv", "payload");
-    if (result) return result;
+    if (keyBytes.length == 0) {
+        return null;
+    }
+
+    let result: any = await decryptPayload(playback, keyBytes, "iv", "payload");
+    if (result) {
+        return result;
+    }
 
     return decryptPayload(playback, keyBytes, "iv2", "payload2");
 }
@@ -98,22 +89,29 @@ async function decryptPlaybackData(playback: any): Promise<any | null> {
 function extractBestSourceUrl(data: any): string | null {
     if (Array.isArray(data?.sources)) {
         let bestUrl: string | null = null;
-        let bestHeight = 0;
+        let bestHeight: number = 0;
 
         for (const source of data.sources) {
-            const url = source?.url;
-            const height = source?.height ?? 0;
+            const url: any = source?.url;
+            const height: any = source?.height ?? 0;
 
             if (url && height >= bestHeight) {
                 bestUrl = url;
                 bestHeight = height;
             }
         }
-        if (bestUrl) return bestUrl;
+        if (bestUrl) {
+            return bestUrl;
+        }
     }
 
-    if (typeof data?.source === "string") return data.source;
-    if (typeof data?.file === "string") return data.file;
+    if (typeof data?.source == "string" && data.source) {
+        return data.source;
+    }
+
+    if (typeof data?.file == "string" && data.file) {
+        return data.file;
+    }
 
     return null;
 }
@@ -128,12 +126,16 @@ async function tryByseApi(
         const apiUrl = `${baseUrl}/api/videos/${fileCode}`;
 
         const content: string = await http.get(apiUrl, getHeaders()).text();
-        const data = JSON.parse(content);
-        const playback = data?.playback;
-        if (!playback) return null;
+        const data: any = JSON.parse(content);
+        const playback: any = data?.playback;
+        if (!playback) {
+            return null;
+        }
 
-        const decrypted = await decryptPlaybackData(playback);
-        if (!decrypted) return null;
+        const decrypted: any = await decryptPlaybackData(playback);
+        if (!decrypted) {
+            return null;
+        }
 
         return extractBestSourceUrl(decrypted);
     } catch {
@@ -141,48 +143,30 @@ async function tryByseApi(
     }
 }
 
-function decodeBaseN(token: string, radix: number): number {
-    if (radix <= 10) return parseInt(token, radix);
-
-    let result = 0;
-    for (const c of token) {
-        let digit = -1;
-
-        if (c >= "0" && c <= "9") digit = c.charCodeAt(0) - 48;
-        else if (c >= "a" && c <= "z") digit = c.charCodeAt(0) - 87;
-        else if (c >= "A" && c <= "Z") digit = c.charCodeAt(0) - 29;
-
-        if (digit < 0 || digit >= radix) return -1;
-
-        result = result * radix + digit;
-    }
-    return result;
-}
-
-function unpackJS(
-    packed: string,
-    radix: number,
-    keywords: string[]
-): string {
-    return packed.replace(/\b(\w+)\b/g, (match) => {
-        const index = decodeBaseN(match, radix);
-        return index >= 0 && index < keywords.length && keywords[index]
-            ? keywords[index]
-            : match;
-    });
-}
-
 function extractUrlFromString(text: string): string | null {
-    return (
-        HLS_PATTERN.exec(text)?.groups?.url ??
-        SOURCE_PATTERN.exec(text)?.groups?.url ??
-        FILE_URL_PATTERN.exec(text)?.groups?.url ??
-        null
-    );
+    if (!text) return null;
+    const hlsMatch: RegExpExecArray | null = HLS_PATTERN.exec(text);
+    if (hlsMatch?.groups?.url) {
+        return hlsMatch.groups.url;
+    }
+
+    const srcMatch: RegExpExecArray | null = SOURCE_PATTERN.exec(text);
+    if (srcMatch?.groups?.url) {
+        return srcMatch.groups.url;
+    }
+
+    const fileMatch: RegExpExecArray | null = FILE_URL_PATTERN.exec(text);
+    if (fileMatch?.groups?.url) {
+        const url: string = fileMatch.groups.url;
+        if (url.toLowerCase().includes(".m3u8") || url.toLowerCase().includes(".mp4")) {
+            return url;
+        }
+    }
+    return null;
 }
 
 function tryExtractFromHtml(html: string): string | null {
-    const match = PACKED_JS_PATTERN.exec(html);
+    const match: RegExpExecArray | null = PACKED_JS_PATTERN.exec(html);
 
     if (match?.groups) {
         const packed: string = match.groups.p;

@@ -6,6 +6,8 @@ import * as luluvdo from "@sources/luluvdo";
 import * as loadx from "@sources/loadx";
 import * as doodstream from "@sources/doodstream";
 import * as filemoon from "@sources/filemoon";
+import * as gupload from "@sources/gupload";
+import * as vidara from "@sources/vidara";
 
 export interface IStreamSource {
     getStream(embeddedURL: string): Promise<string>;
@@ -15,7 +17,17 @@ export interface IStreamSource {
     getHeaders(): [string, string][];
 }
 
-export type SupportedSource = "voe" | "vidoza" | "vidmoly" | "speedfiles" | "luluvdo" | "loadx" | "doodstream" | "filemoon";
+export type SupportedSource =
+    | "voe"
+    | "vidoza"
+    | "vidmoly"
+    | "speedfiles"
+    | "luluvdo"
+    | "loadx"
+    | "doodstream"
+    | "filemoon"
+    | "gupload"
+    | "vidara";
 
 const supportedSources: Record<SupportedSource, IStreamSource> = {
     voe: voe,
@@ -25,8 +37,10 @@ const supportedSources: Record<SupportedSource, IStreamSource> = {
     luluvdo: luluvdo,
     loadx: loadx,
     doodstream: doodstream,
-    filemoon: filemoon
-}
+    filemoon: filemoon,
+    gupload: gupload,
+    vidara: vidara,
+};
 
 export function getSource(name: string | SupportedSource): IStreamSource | null {
     if (!(name in supportedSources)) {
@@ -41,23 +55,27 @@ export function getSource(name: string | SupportedSource): IStreamSource | null 
 }
 
 export function getSourceKeyFromName(name: string): SupportedSource | null {
-    switch (name) {
-        case "VOE":
+    switch (name.toLowerCase()) {
+        case "voe":
             return "voe";
-        case "Vidoza":
+        case "vidoza":
             return "vidoza";
-        case "Vidmoly":
+        case "vidmoly":
             return "vidmoly";
-        case "SpeedFiles":
+        case "speedfiles":
             return "speedfiles";
-        case "LuluVDO":
+        case "luluvdo":
             return "luluvdo";
-        case "LoadX":
+        case "loadx":
             return "loadx";
-        case "Doodstream":
+        case "doodstream":
             return "doodstream";
-        case "Filemoon":
+        case "filemoon":
             return "filemoon";
+        case "gupload":
+            return "gupload";
+        case "vidara":
+            return "vidara";
         default:
             return null;
     }
