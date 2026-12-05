@@ -42,7 +42,7 @@ export class StoProvider extends DefaultProvider {
 
     public async getStorageLocation(): Promise<string> {
         const appDir: string = await path.appDataDir()
-        const dataDir: string = path.join(appDir, "sto");
+        const dataDir: string = path.join(appDir, this.uniqueKey);
 
         if (!AppEnv.isTesting) {
             if (!await fs.exists(dataDir)) {

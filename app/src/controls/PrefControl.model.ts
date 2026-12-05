@@ -111,6 +111,16 @@ export class PrefControlModel extends UserControl {
         await this.settingsService.setTheme("sto-dark");
     }
 
+    public async onFilmoLightThemeBtn(): Promise<void> {
+        this.activeTheme = "filmo-light";
+        await this.settingsService.setTheme("filmo-light");
+    }
+
+    public async onFilmoDarkThemeBtn(): Promise<void> {
+        this.activeTheme = "filmo-dark";
+        await this.settingsService.setTheme("filmo-dark");
+    }
+
     public async onEnLocalBtn(): Promise<void> {
         this.activeLocal = "en";
         await this.settingsService.setLocal("en");

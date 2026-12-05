@@ -122,6 +122,48 @@ const vm: PrefControlModel = useUserControl(PrefControlModel);
                     <span class="h-6 w-6 rounded-full bg-base-100 border border-base-300"></span>
                 </div>
             </button>
+
+            <button
+                @click="vm.onFilmoLightThemeBtn"
+                data-theme="filmo-light"
+                :data-selected="vm.activeTheme == 'sto-light'"
+                class="group relative w-72 rounded-box border border-base-300 bg-base-100 p-4 text-left transition hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary data-[selected=true]:ring-2 data-[selected=true]:ring-primary">
+                <h3 class="text-lg font-semibold">
+                    <Text :target="I18n.PrefControl.filmoLight.title"/>
+                </h3>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    <Text :target="I18n.PrefControl.filmoLight.description"/>
+                </p>
+
+                <div class="mt-4 flex gap-2">
+                    <span class="h-6 w-6 rounded-full bg-primary"></span>
+                    <span class="h-6 w-6 rounded-full bg-secondary"></span>
+                    <span class="h-6 w-6 rounded-full bg-base-300"></span>
+                    <span class="h-6 w-6 rounded-full bg-base-100 border border-base-300"></span>
+                </div>
+            </button>
+
+            <button
+                @click="vm.onFilmoDarkThemeBtn"
+                data-theme="filmo-dark"
+                :data-selected="vm.activeTheme == 'sto-dark'"
+                class="group relative w-72 rounded-box border border-base-300 bg-base-100 p-4 text-left transition hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary data-[selected=true]:ring-2 data-[selected=true]:ring-primary">
+                <h3 class="text-lg font-semibold">
+                    <Text :target="I18n.PrefControl.filmoDark.title"/>
+                </h3>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    <Text :target="I18n.PrefControl.filmoDark.description"/>
+                </p>
+
+                <div class="mt-4 flex gap-2">
+                    <span class="h-6 w-6 rounded-full bg-primary"></span>
+                    <span class="h-6 w-6 rounded-full bg-secondary"></span>
+                    <span class="h-6 w-6 rounded-full bg-base-300"></span>
+                    <span class="h-6 w-6 rounded-full bg-base-100 border border-base-300"></span>
+                </div>
+            </button>
         </section>
 
         <div class="divider"></div>

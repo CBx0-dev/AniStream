@@ -3,6 +3,7 @@ import {ProfileModel} from "@models/profile.model";
 import {DefaultProvider} from "@providers/default";
 import {AniWorldProvider} from "@providers/aniworld";
 import {StoProvider} from "@providers/sto";
+import {FilmoProvider} from "@providers/filmo";
 
 import {ServiceDeclaration} from "@services/declaration";
 
@@ -19,14 +20,16 @@ export class ProviderServiceImpl implements ProviderService {
 
     public readonly ANIWORLD: AniWorldProvider;
     public readonly STO: StoProvider;
+    public readonly FILMO: FilmoProvider;
 
     public get ALL_PROVIDERS(): DefaultProvider[] {
-        return [this.ANIWORLD, this.STO];
+        return [this.ANIWORLD, this.STO, this.FILMO];
     }
 
     public constructor() {
         this.ANIWORLD = new AniWorldProvider();
         this.STO = new StoProvider();
+        this.FILMO = new FilmoProvider();
 
         this.provider = null;
     }

@@ -18,11 +18,11 @@ export interface Provider {
  * Only used in the API
  */
 export interface ProviderSync {
-    
+
 }
 
 export interface FetchService {
-    getCatalog(provider?: DefaultProvider | null): Promise<string[]>;
+    getCatalog(collectUpdate: (incr: number) => void, provider?: DefaultProvider | null): Promise<string[]>;
 
     getSeries(guid: string, provider?: DefaultProvider | null): Promise<[model: SeriesFetchModel, genres: GenreFetchModel[], previewImage: Uint8Array | null]>;
 
@@ -31,7 +31,7 @@ export interface FetchService {
     getEpisodes(guid: string, seasonNumber: number, provider?: DefaultProvider | null): Promise<EpisodeFetchModel[]>;
 
     getProviders(series: SeriesModel, season: SeasonModel, episode: EpisodeModel, provider?: DefaultProvider | null): Promise<[SyncStatus, Provider[]]>;
-    
+
     startRemoteSyncing(seriesId: number, provider?: DefaultProvider | null): Promise<void>;
 }
 

@@ -25,7 +25,7 @@ class FetchServiceImpl extends ApiServiceBase implements FetchService {
         this.providerService = ctx.getService(ProviderService);
     }
 
-    getCatalog(_provider?: DefaultProvider | null): Promise<string[]> {
+    getCatalog(_collectUpdate: (incr: number) => void, _provider?: DefaultProvider | null): Promise<string[]> {
         throw new UnsupportedPlatformError("FetchServiceImpl.getCatalog");
     }
 

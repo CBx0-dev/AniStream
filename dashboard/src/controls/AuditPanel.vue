@@ -85,6 +85,12 @@ const vm: AuditPanelModel = useUserControl(AuditPanelModel);
                    @click="vm.toggleProvider('aniworld')">
                     Aniworld
                 </a>
+                <a role="tab"
+                   class="tab"
+                   :class="{'tab-active': vm.providers.includes('filmo')}"
+                   @click="vm.toggleProvider('filmo')">
+                    filmo
+                </a>
             </div>
 
             <select v-model="vm.statusFilter" class="select select-sm select-bordered">

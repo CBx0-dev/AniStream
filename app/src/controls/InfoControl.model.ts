@@ -25,8 +25,19 @@ export class InfoControlModel extends UserControl {
     public readonly stoMetadataUsagePercentage: number = this.computed(() => this.stoMetadataUsage / this.totalUsage * 100);
     public stoAssetsUsage: number = this.ref(0);
     public readonly stoAssetsUsagePercentage: number = this.computed(() => this.stoAssetsUsage / this.totalUsage * 100);
+    public filmoMetadataUsage: number = this.ref(0);
+    public readonly filmoMetadataUsagePercentage: number = this.computed(() => this.filmoMetadataUsage / this.totalUsage * 100);
+    public filmoAssetsUsage: number = this.ref(0);
+    public readonly filmoAssetsUsagePercentage: number = this.computed(() => this.filmoAssetsUsage / this.totalUsage * 100);
 
-    public readonly totalUsage: number = this.computed(() => this.aniworldMetadataUsage + this.aniworldAssetsUsage + this.stoMetadataUsage + this.stoAssetsUsage)
+    public readonly totalUsage: number = this.computed(() => (
+        this.aniworldMetadataUsage +
+        this.aniworldAssetsUsage +
+        this.stoMetadataUsage +
+        this.stoAssetsUsage +
+        this.filmoMetadataUsage +
+        this.filmoAssetsUsage
+    ));
 
     public constructor() {
         super();
@@ -66,9 +77,12 @@ export class InfoControlModel extends UserControl {
         this.aniworldAssetsUsage = 0;
         this.stoAssetsUsage = 0;
         this.stoMetadataUsage = 0;
-        const [aniworldLocation, stoLocation] = await Promise.all([
+        this.filmoAssetsUsage = 0;
+        this.filmoMetadataUsage = 0;
+        const [aniworldLocation, stoLocation, filmoLocation] = await Promise.all([
             this.providerService.ANIWORLD.getStorageLocation(),
-            this.providerService.STO.getStorageLocation()
+            this.providerService.STO.getStorageLocation(),
+            this.providerService.FILMO.getStorageLocation()
         ]);
 
         const aniworldWalker: Promise<void> = this.walkTree(aniworldLocation, async (entry: fs.DirEntry, stat: fs.FileInfo): Promise<void> => {
@@ -87,7 +101,15 @@ export class InfoControlModel extends UserControl {
             }
         });
 
-        await Promise.allSettled([aniworldWalker, stoWalker]);
+        const filmoWalker: Promise<void> = this.walkTree(filmoLocation, async (entry: fs.DirEntry, stat: fs.FileInfo): Promise<void> => {
+            if (this.isMetadata(this.providerService.FILMO.uniqueKey, entry)) {
+                this.filmoMetadataUsage += stat.size;
+            } else {
+                this.filmoAssetsUsage += stat.size;
+            }
+        });
+
+        await Promise.allSettled([aniworldWalker, stoWalker, filmoWalker]);
     }
 
     private round(value: number, postPoints: number): number {
@@ -111,6 +133,6 @@ export class InfoControlModel extends UserControl {
     }
 
     private isMetadata(_providerKey: string, entry: fs.DirEntry): boolean {
-        return entry.name == "metadata.db";
+        return entry.name == "metadata.db" || entry.name == "metadata.db-wal" || entry.name == "metadata.db-shm";
     }
 }

@@ -22,11 +22,11 @@ class FetchServiceImpl implements FetchService {
         this.providerService = ctx.getService(ProviderService);
     }
 
-    public async getCatalog(provider: DefaultProvider | null = null): Promise<string[]> {
+    public async getCatalog(collectUpdate: (incr: number) => void, provider: DefaultProvider | null = null): Promise<string[]> {
         provider ??= await this.providerService.getProvider();
         const fetcher: IInformationFetcher = provider.getFetcher();
 
-        return await fetcher.getCatalog();
+        return await fetcher.getCatalog(collectUpdate);
     }
 
     public async getSeries(guid: string, provider: DefaultProvider | null = null): Promise<[model: SeriesFetchModel, genres: GenreFetchModel[], previewImage: Uint8Array | null]> {

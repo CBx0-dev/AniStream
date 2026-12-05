@@ -65,11 +65,10 @@ export class SyncViewModel extends ViewModel {
 
     public async onStartSyncingBtn(): Promise<void> {
         this.processed = 1;
-        this.totalToProceed = 1;
+        this.totalToProceed = 0;
         this.panel = SyncViewModelPanel.SYNCING;
 
-        const guids: string[] = await this.fetchService.getCatalog();
-        this.totalToProceed = guids.length;
+        const guids: string[] = await this.fetchService.getCatalog(incr => this.totalToProceed += incr);
 
         const workers: number = 4;
         const stream: Generator<string> = this.guidStream(guids);

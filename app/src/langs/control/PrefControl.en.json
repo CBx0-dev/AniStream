@@ -24,6 +24,14 @@
         "title": "S.TO Dark",
         "description": "Dark, immersive streaming style with cool blue tones. Focused, elegant, and ideal for long watch sessions."
     },
+    "filmoLight": {
+        "title": "Filmo Light",
+        "description": "Clean, minimal surfaces with fresh mint-green highlights. A modern, cinematic look with soft contrasts for daytime browsing."
+    },
+    "filmoDark": {
+        "title": "Filmo Dark",
+        "description": "Deep blue-black surfaces with vibrant mint-green highlights. A sleek, immersive cinematic experience perfect for nighttime viewing."
+    },
     "languages": {
         "interfaceLanguage": "Interface language",
         "en": "English",

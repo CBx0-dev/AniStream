@@ -1,6 +1,7 @@
 import {Provider} from "@contracts/fetch.contract";
 
-import {DefaultProvider, EpisodeLanguage, IInformationFetcher} from "@providers/default";
+import type {AniWorldProvider} from "@providers/aniworld/provider";
+import {EpisodeLanguage, IInformationFetcher} from "@providers/default";
 
 import {SeriesFetchModel, SeriesModel} from "@models/series.model";
 import {GenreFetchModel} from "@models/genre.model";
@@ -11,15 +12,15 @@ import * as http from "@utils/http";
 import * as hash from "@utils/hash";
 
 export class AniWorldFetcher implements IInformationFetcher {
-    private readonly provider: DefaultProvider;
+    private readonly provider: AniWorldProvider;
     private readonly parser: DOMParser;
 
-    public constructor(provider: DefaultProvider) {
+    public constructor(provider: AniWorldProvider) {
         this.provider = provider;
         this.parser = new DOMParser();
     }
 
-    public async getCatalog(): Promise<string[]> {
+    public async getCatalog(collectUpdate: (incr: number) => void): Promise<string[]> {
         const html: string = await http.get(this.provider.catalogURL).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
         const seriesLists: NodeListOf<HTMLUListElement> = document.querySelectorAll("ul.series-list");
@@ -41,6 +42,7 @@ export class AniWorldFetcher implements IInformationFetcher {
 
         }
 
+        collectUpdate(guids.length);
         return guids;
     }
 

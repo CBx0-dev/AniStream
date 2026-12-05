@@ -198,7 +198,7 @@ export class StreamsViewModel extends ViewModel {
 
         sessionStorage.setItem(storageKey, "true");
 
-        const guids: string[] = await this.fetchService.getCatalog(provider);
+        const guids: string[] = await this.fetchService.getCatalog(() => {}, provider);
 
         const toast: ProgressToastControl = await this.toastService.showProgress({
             type: "info",

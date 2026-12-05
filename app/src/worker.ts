@@ -131,7 +131,7 @@ program
         try {
             const fetcher: IInformationFetcher = await getFetcher(options);
             out.startSpinner("Fetching catalog...");
-            const catalog: string[] = await fetcher.getCatalog();
+            const catalog: string[] = await fetcher.getCatalog(() => {});
             out.stopSpinner(true, "Catalog fetched");
             out.result(catalog, () => {
                 out.log(chalk.blue.bold("\nCatalog:"));

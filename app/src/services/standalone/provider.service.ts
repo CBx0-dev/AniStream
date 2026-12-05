@@ -8,6 +8,7 @@ import {DbSession} from "@services/utils/db";
 import {DefaultProvider} from "@providers/default";
 import {AniWorldProvider} from "@providers/aniworld";
 import {StoProvider} from "@providers/sto";
+import {FilmoProvider} from "@providers/filmo";
 
 import {ProfileModel} from "@models/profile.model";
 
@@ -23,9 +24,10 @@ class ProviderServiceImpl implements ProviderService {
 
     public readonly ANIWORLD: AniWorldProvider;
     public readonly STO: StoProvider;
+    public readonly FILMO: FilmoProvider;
 
     public get ALL_PROVIDERS(): DefaultProvider[] {
-        return [this.ANIWORLD, this.STO];
+        return [this.ANIWORLD, this.STO, this.FILMO];
     }
 
     public constructor(ctx: ReadableGlobalContext) {
@@ -35,6 +37,7 @@ class ProviderServiceImpl implements ProviderService {
 
         this.ANIWORLD = new AniWorldProvider();
         this.STO = new StoProvider();
+        this.FILMO = new FilmoProvider();
 
         this.provider = null;
     }
@@ -75,11 +78,10 @@ class ProviderServiceImpl implements ProviderService {
     }
 
     private getProviderFromUniqueKey(key: string): DefaultProvider | null {
-        switch (key) {
-            case AniWorldProvider.UNIQUE_KEY:
-                return this.ANIWORLD;
-            case StoProvider.UNIQUE_KEY:
-                return this.STO;
+        for (const provider of this.ALL_PROVIDERS) {
+            if (provider.uniqueKey == key) {
+                return provider;
+            }
         }
 
         return null;
