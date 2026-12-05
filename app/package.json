@@ -14,13 +14,13 @@
     "@dicebear/collection": "^9.4.2",
     "@dicebear/core": "^9.4.2",
     "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-fs": "~2.6.0",
-    "@tauri-apps/plugin-http": "~2.8.0",
-    "@tauri-apps/plugin-opener": "~2.6.0",
+    "@tauri-apps/plugin-fs": "~2.8.0",
+    "@tauri-apps/plugin-http": "~2.10.0",
+    "@tauri-apps/plugin-opener": "~2.7.0",
     "@tauri-apps/plugin-os": "~2.4.0",
     "@tauri-apps/plugin-process": "~2.4.0",
-    "@tauri-apps/plugin-sql": "~2.5.0",
-    "@tauri-apps/plugin-updater": "~2.13.0",
+    "@tauri-apps/plugin-sql": "~2.7.0",
+    "@tauri-apps/plugin-updater": "~2.14.0",
     "chalk": "^5.6.2",
     "commander": "^15.0.0",
     "hls.js": "^1.6.15",
@@ -42,8 +42,8 @@
     "daisyui": "^5.5.14",
     "tailwindcss": "^4.1.18",
     "typescript": "~5.6.2",
-    "vite": "^8.0.5",
-    "vue-tsc": "^2.1.10"
+    "vite": "^8.4.1",
+    "vue-tsc": "^3.4.0"
   },
   "optionalDependencies": {
     "better-sqlite3": "^12.9.0"
