@@ -5,7 +5,7 @@ import type {ServiceDeclaration} from "@services/shared";
 class ProviderServiceImpl implements ProviderService {
     public async getProviders(): Promise<string[]> {
         // TODO could be in future dynamic
-        return ["sto", "aniworld"];
+        return ["sto", "aniworld", "filmo"];
     }
     
 }
