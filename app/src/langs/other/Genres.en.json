@@ -2,6 +2,7 @@
     "$lang": "en",
     "$group": "Genres",
     "abenteuer": "Adventure",
+    "adventure": "Adventure",
     "action": "Action",
     "actiondrama": "Action Drama",
     "actionkomoedie": "Action Comedy",
@@ -20,6 +21,7 @@
     "engsub": "EngSub",
     "erotik": "Erotica",
     "familie": "Family",
+    "family": "Family",
     "fantasy": "Fantasy",
     "fighting-shounen": "Fighting Shounen",
     "ganbatte": "Ganbatte",
@@ -46,6 +48,7 @@
     "romantische-komoedie": "Romantic Comedy",
     "romantik": "Romance",
     "romanze": "Romance",
+    "romance": "Romance",
     "science-fiction": "Science Fiction",
     "scifi": "Sci-Fi",
     "sitcom": "Sitcom",
@@ -56,5 +59,10 @@
     "western": "Western",
     "yuri": "Yuri",
     "zeichentrick": "Cartoon",
-    "true-crime": "True Crime"
+    "crime": "Crime",
+    "true-crime": "True Crime",
+    "tv-movie": "TV Movie",
+    "music": "Music",
+    "war": "War",
+    "documentary": "Documentary"
 }

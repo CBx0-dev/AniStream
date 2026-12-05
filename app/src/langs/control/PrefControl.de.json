@@ -24,6 +24,14 @@
         "title": "S.TO Dunkel",
         "description": "Dunkler, immersiver Streaming-Stil mit kühlen Blautönen. Fokussiert, elegant und ideal für lange Watch-Sessions."
     },
+    "filmoLight": {
+        "title": "Filmo Hell",
+        "description": "Klare, minimalistische Oberflächen mit frischen mintgrünen Akzenten. Ein moderner, cineastischer Look mit sanften Kontrasten – ideal für die Nutzung am Tag."
+    },
+    "filmoDark": {
+        "title": "Filmo Dunkel",
+        "description": "Tiefe, blauschwarze Oberflächen mit lebendigen mintgrünen Akzenten. Ein elegantes, immersives Kinoerlebnis – perfekt für die Nutzung bei Nacht."
+    },
     "languages": {
         "interfaceLanguage": "UI Sprache",
         "en": "Englisch",

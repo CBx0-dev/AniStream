@@ -19,7 +19,7 @@ public sealed class ProviderServiceImpl : IProviderService
     public void SetActiveProvider(string providerName)
     {
         // TODO maybe resolve dynamic
-        if (providerName != "aniworld" && providerName != "sto")
+        if (providerName != "aniworld" && providerName != "sto" && providerName != "filmo")
         {
             throw new ArgumentException($"Invalid provider name '{providerName}'", nameof(providerName));
         }
@@ -30,6 +30,6 @@ public sealed class ProviderServiceImpl : IProviderService
     public string[] GetProviders()
     {
         // TODO maybe resolve dynamic
-        return ["sto", "aniworld"];
+        return ["sto", "aniworld", "filmo"];
     }
 }

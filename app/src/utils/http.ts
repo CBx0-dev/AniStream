@@ -67,34 +67,38 @@ class HTTPResponse {
         this.promise = promise;
     }
 
-    public async text(): Promise<string> {
-        return (await this.getResponse()).text();
+    public async text(headers: [string, string][] | null = null): Promise<string> {
+        return (await this.getResponse(headers)).text();
     }
 
-    public async json<T extends object>(): Promise<T> {
-        return (await this.getResponse()).json();
+    public async json<T extends object>(headers: [string, string][] | null = null): Promise<T> {
+        return (await this.getResponse(headers)).json();
     }
 
-    public async arrayBuffer(): Promise<ArrayBuffer> {
-        return (await this.getResponse()).arrayBuffer();
+    public async arrayBuffer(headers: [string, string][] | null = null): Promise<ArrayBuffer> {
+        return (await this.getResponse(headers)).arrayBuffer();
     }
 
     public async uint8Array(): Promise<Uint8Array> {
         return new Uint8Array(await this.arrayBuffer());
     }
 
-    public async blob(): Promise<Blob> {
-        return (await this.getResponse()).blob();
+    public async blob(headers: [string, string][] | null = null): Promise<Blob> {
+        return (await this.getResponse(headers)).blob();
     }
 
-    public async wait(): Promise<void> {
-        await this.getResponse();
+    public async wait(headers: [string, string][] | null = null): Promise<void> {
+        await this.getResponse(headers);
     }
 
-    private async getResponse(): Promise<Response> {
+    private async getResponse(headers: [string, string][] | null): Promise<Response> {
         const response: Response = await this.promise;
         if (!response.ok) {
             throw await HTTPError.create(response);
+        }
+
+        if (headers) {
+            headers.push(...response.headers.entries());
         }
 
         return response;

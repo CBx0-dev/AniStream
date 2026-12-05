@@ -40,7 +40,7 @@ const vm: SyncViewModel = useViewModel(SyncViewModel);
                 </div>
                 <div v-if="vm.isSyncing" class="card-body px-3 pt-0 pb-3">
                     <progress class="progress progress-neutral w-full max-w-[150px] mx-auto" :value="vm.processed"
-                              :max="vm.totalToProceed"/>
+                              :max="vm.totalToProceed || 1"/>
                     <div class="mx-auto">
                         <span>{{ vm.processed }}</span>
                         <span> / </span>

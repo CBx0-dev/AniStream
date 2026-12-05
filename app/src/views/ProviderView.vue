@@ -31,7 +31,7 @@ const vm: ProviderViewModel = useViewModel(ProviderViewModel);
             <h2 class="text-xl text-center text-base-content/70 mt-2">
                 <Text :target="I18n.ProviderView.subtitle"/>
             </h2>
-            <div class="grid grid-cols-2 mx-auto gap-4 p-9">
+            <div class="grid grid-cols-3 mx-auto gap-4 p-9">
                 <button class="card bg-base-100 card-border border-base-300 duration-300 transition-transform hover:bg-primary/50 hover:-translate-y-1/10"
                      @click="vm.onAniworldBtn">
                     <div class="card-body">
@@ -42,6 +42,12 @@ const vm: ProviderViewModel = useViewModel(ProviderViewModel);
                      @click="vm.onStoBtn">
                     <div class="card-body">
                         <img src="/sto.svg" alt="Sto" class="w-[250px] select-none"/>
+                    </div>
+                </button>
+                <button class="card bg-base-100 card-border border-base-300 duration-300 transition-transform hover:bg-primary/50 hover:-translate-y-1/10"
+                        @click="vm.onFilmoBtn">
+                    <div class="card-body">
+                        <img src="/filmo.svg" alt="Filmo" class="w-[200px] mx-auto select-none"/>
                     </div>
                 </button>
             </div>

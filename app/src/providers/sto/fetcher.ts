@@ -20,7 +20,7 @@ export class StoFetcher implements IInformationFetcher {
         this.parser = new DOMParser();
     }
 
-    public async getCatalog(): Promise<string[]> {
+    public async getCatalog(collectUpdate: (incr: number) => void): Promise<string[]> {
         const html: string = await http.get(this.provider.catalogURL).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
         const seriesLists: NodeListOf<HTMLUListElement> = document.querySelectorAll("ul.series-list");
@@ -42,6 +42,7 @@ export class StoFetcher implements IInformationFetcher {
 
         }
 
+        collectUpdate(guids.length);
         return guids;
     }
 

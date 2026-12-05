@@ -20,7 +20,7 @@ export class AniWorldFetcher implements IInformationFetcher {
         this.parser = new DOMParser();
     }
 
-    public async getCatalog(): Promise<string[]> {
+    public async getCatalog(collectUpdate: (incr: number) => void): Promise<string[]> {
         const html: string = await http.get(this.provider.catalogURL).text();
         const document: Document = this.parser.parseFromString(html, "text/html");
         const seriesList: HTMLUListElement | null = document.querySelector("#seriesContainer ul");
@@ -40,6 +40,7 @@ export class AniWorldFetcher implements IInformationFetcher {
             guids.push(linkParts[linkParts.length - 1]);
         }
 
+        collectUpdate(guids.length);
         return guids;
     }
 

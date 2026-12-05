@@ -5,6 +5,7 @@ import { DeviconDocker } from '@/components/icons/DeviconDocker';
 import { CapRover } from '@/components/icons/CapRover';
 import { Aniworld } from '@/components/icons/Aniworld';
 import { Sto } from '@/components/icons/Sto';
+import { Filmo } from '@/components/icons/Filmo';
 import { PlatformCard, DeployCard } from './PlatformCard';
 import { ProviderCard } from './ProviderCard';
 
@@ -76,7 +77,7 @@ export function EcosystemSection() {
                 Direct integration with leading anime and TV series streaming platforms.
               </p>
 
-              <div className="mt-5 grid grid-cols-2 gap-3.5">
+              <div className="mt-5 grid grid-cols-3 gap-3.5">
                 <ProviderCard
                   logo={<Aniworld className="max-h-7 w-auto object-contain" />}
                   name="AniWorld.to"
@@ -86,6 +87,11 @@ export function EcosystemSection() {
                   logo={<Sto className="max-h-7 w-auto object-contain" />}
                   name="S.TO"
                   subtitle="TV Series Catalog"
+                />
+                <ProviderCard
+                    logo={<Filmo className="max-h-7 w-auto object-contain" />}
+                    name="filmo"
+                    subtitle="Movies"
                 />
               </div>
             </div>

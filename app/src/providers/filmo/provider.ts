@@ -1,7 +1,7 @@
 import * as fs from "@tauri-apps/plugin-fs";
 
 import {FilmoFetcher} from "@providers/filmo/fetcher";
-import {DefaultProvider, EpisodeLanguage, IInformationFetcher} from "@providers/default";
+import {DefaultProvider, IInformationFetcher} from "@providers/default";
 
 import * as path from "@utils/path";
 
@@ -27,14 +27,22 @@ export class FilmoProvider extends DefaultProvider {
         const suffixes: string[] = [
             "other",
             "0-9",
-            ...Array.from({length: 26}, (_, i: number) => String.fromCharCode(97 + i))
+            ...Array.from({length: 26}, (_, i: number) => String.fromCodePoint(97 + i))
         ];
 
         return suffixes.map(suffix => `${this.baseURL}/letters/${suffix}`);
     }
-    
+
     public getStreamURL(guid: string): string {
         return `${this.baseURL}/movies/${guid}`;
+    }
+
+    public getHashURL(): string {
+        return `${this.baseURL}/n`;
+    }
+
+    public getEmbeddedURL(hash: string): string {
+        return `${this.baseURL}/n/${hash}`;
     }
 
     public async getStorageLocation(): Promise<string> {
@@ -53,12 +61,10 @@ export class FilmoProvider extends DefaultProvider {
         return dataDir;
     }
 
-    public encodeLanguageNumber(id: number): EpisodeLanguage {
-
-    }
-
     public getFetcher(): IInformationFetcher {
-        throw new Error("Method not implemented.");
+        if (!this.fetcher) {
+            this.fetcher = new FilmoFetcher(this);
+        }
+        return this.fetcher;
     }
-
 }
